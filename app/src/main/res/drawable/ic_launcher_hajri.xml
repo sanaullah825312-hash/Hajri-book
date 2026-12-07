@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Dark Green Background -->
+    <path
+        android:fillColor="#14532D"
+        android:pathData="M0,0h108v108h-108z" />
+
+    <!-- Golden Border Circle -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M54,12A42,42 0 1,1 53.99,12Z" />
+    <path
+        android:fillColor="#14532D"
+        android:pathData="M54,16A38,38 0 1,1 53.99,16Z" />
+
+    <!-- Letter H -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M21,44h4v8h6v-8h4v20h-4v-8h-6v8h-4z" />
+
+    <!-- Letter A -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43,44h4l5,20h-4l-1,-4h-4l-1,4h-4zM44.3,56h2.4l-1.2,-5.5z" />
+
+    <!-- Letter J -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M59,44h4v14c0,3.5 -2.2,6 -5.5,6c-2.5,0 -4.5,-1.5 -5,-4l3.5,-1c0.3,1 0.8,1.5 1.5,1.5c1,0 1.5,-0.8 1.5,-2.5z" />
+
+    <!-- Letter R -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,44h7c3,0 5,1.8 5,4.8c0,2.2 -1.2,3.8 -3,4.4l3.5,10.8h-4.2l-3,-10h-1.3v10h-4zM71,47.5v3.5h2.5c1.1,0 1.8,-0.6 1.8,-1.7c0,-1.1 -0.7,-1.8 -1.8,-1.8z" />
+
+    <!-- Letter I -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M82,44h4v20h-4z" />
+
+    <!-- Bottom Gold Line -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M26,70h56v3h-56z" />
+</vector>
