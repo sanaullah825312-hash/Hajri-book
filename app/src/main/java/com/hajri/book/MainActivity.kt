@@ -19,12 +19,17 @@ import java.util.*
 
 class MainActivity : Activity() {
 
+    private val devCodeSecret = "Sanaullah@2004"
+    private val demoOtpCode = "123456"
+
     private lateinit var labourContainer: LinearLayout
     private lateinit var monthHeader: TextView
+    private lateinit var userBadge: TextView
     private var selectedMonth: String = ""
+    private var activePhone: String? = null
 
     private val prefs by lazy {
-        getSharedPreferences("hajri_book_db", Context.MODE_PRIVATE)
+        getSharedPreferences("hajri_book_secure_db", Context.MODE_PRIVATE)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,17 +37,178 @@ class MainActivity : Activity() {
 
         val cal = Calendar.getInstance()
         selectedMonth = SimpleDateFormat("MMMM yyyy", Locale.ENGLISH).format(cal.time)
+        activePhone = prefs.getString("current_logged_in_phone", null)
 
+        if (activePhone.isNullOrBlank()) {
+            showAuthScreen()
+        } else {
+            showMainAppScreen(activePhone!!)
+        }
+    }
+
+    private fun showAuthScreen() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#F4F6F9"))
+            setPadding(36, 60, 36, 48)
+        }
+
+        val title = TextView(this).apply {
+            text = "HAJRI BOOK"
+            textSize = 26f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#14532D"))
+        }
+        root.addView(title)
+
+        val sub = TextView(this).apply {
+            text = "Apna account chunein (Number + OTP)"
+            textSize = 14f
+            setTextColor(Color.parseColor("#475569"))
+            setPadding(0, 8, 0, 28)
+        }
+        root.addView(sub)
+
+        val loginBtn = makeButton("LOGIN (NUMBER + OTP)", "#14532D", Color.WHITE).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 20 }
+            setOnClickListener { showLoginDialog() }
+        }
+        root.addView(loginBtn)
+
+        val registerBtn = makeButton("NEW REGISTER (NUMBER + OTP + CODE)", "#0284C7", Color.WHITE).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            setOnClickListener { showRegisterDialog() }
+        }
+        root.addView(registerBtn)
+
+        setContentView(root)
+    }
+
+    private fun showRegisterDialog() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 28, 48, 12)
+        }
+
+        val phoneInput = EditText(this).apply {
+            hint = "Mobile Number (10 digit)"
+            inputType = InputType.TYPE_CLASS_PHONE
+        }
+        box.addView(phoneInput)
+
+        val otpInput = EditText(this).apply {
+            hint = "OTP Enter Karein"
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        box.addView(otpInput)
+
+        val codeInput = EditText(this).apply {
+            hint = "Developer Code"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        box.addView(codeInput)
+
+        AlertDialog.Builder(this)
+            .setTitle("Register Account")
+            .setView(box)
+            .setPositiveButton("VERIFY & REGISTER") { _, _ ->
+                val phone = phoneInput.text.toString().trim()
+                val otp = otpInput.text.toString().trim()
+                val code = codeInput.text.toString().trim()
+
+                if (phone.length < 10) {
+                    Toast.makeText(this, "Sahi mobile number daalein", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (otp != demoOtpCode) {
+                    Toast.makeText(this, "Galat OTP", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (code != devCodeSecret) {
+                    Toast.makeText(this, "Developer code sahi nahi hai", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
+                val registeredSet = prefs.getStringSet("registered_phones", mutableSetOf())?.toMutableSet() ?: mutableSetOf()
+                registeredSet.add(phone)
+                prefs.edit()
+                    .putStringSet("registered_phones", registeredSet)
+                    .putString("current_logged_in_phone", phone)
+                    .apply()
+
+                activePhone = phone
+                showMainAppScreen(phone)
+                Toast.makeText(this, "Register safal hua!", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("CANCEL", null)
+            .show()
+    }
+
+    private fun showLoginDialog() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 28, 48, 12)
+        }
+
+        val phoneInput = EditText(this).apply {
+            hint = "Registered Mobile Number"
+            inputType = InputType.TYPE_CLASS_PHONE
+        }
+        box.addView(phoneInput)
+
+        val otpInput = EditText(this).apply {
+            hint = "OTP Enter Karein"
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        box.addView(otpInput)
+
+        AlertDialog.Builder(this)
+            .setTitle("Login (Number + OTP)")
+            .setView(box)
+            .setPositiveButton("LOGIN") { _, _ ->
+                val phone = phoneInput.text.toString().trim()
+                val otp = otpInput.text.toString().trim()
+
+                val registeredSet = prefs.getStringSet("registered_phones", emptySet()) ?: emptySet()
+                if (!registeredSet.contains(phone)) {
+                    Toast.makeText(this, "Yeh number registered nahi hai. Pehle Register karein.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (otp != demoOtpCode) {
+                    Toast.makeText(this, "Galat OTP", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+
+                prefs.edit().putString("current_logged_in_phone", phone).apply()
+                activePhone = phone
+                showMainAppScreen(phone)
+                Toast.makeText(this, "Login safal! History load ho gayi.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("CANCEL", null)
+            .show()
+    }
+
+    private fun showMainAppScreen(phone: String) {
         val mainLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#F4F6F9"))
         }
 
-        // Top Header
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.parseColor("#14532D"))
             setPadding(36, 42, 36, 36)
+        }
+
+        val headerTopRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
 
         val appTitle = TextView(this).apply {
@@ -50,14 +216,38 @@ class MainActivity : Activity() {
             textSize = 24f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        topBar.addView(appTitle)
+        headerTopRow.addView(appTitle)
+
+        val logoutBtn = TextView(this).apply {
+            text = "LOGOUT"
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#FDE68A"))
+            setPadding(16, 8, 8, 8)
+            setOnClickListener {
+                prefs.edit().remove("current_logged_in_phone").apply()
+                activePhone = null
+                showAuthScreen()
+            }
+        }
+        headerTopRow.addView(logoutBtn)
+        topBar.addView(headerTopRow)
+
+        userBadge = TextView(this).apply {
+            text = "Account: $phone"
+            textSize = 13f
+            setTextColor(Color.parseColor("#BBF7D0"))
+            setPadding(0, 4, 0, 2)
+        }
+        topBar.addView(userBadge)
 
         monthHeader = TextView(this).apply {
             text = "Mahina: $selectedMonth"
             textSize = 15f
             setTextColor(Color.parseColor("#D1FAE5"))
-            setPadding(0, 8, 0, 16)
+            setPadding(0, 4, 0, 16)
         }
         topBar.addView(monthHeader)
 
@@ -103,12 +293,14 @@ class MainActivity : Activity() {
     }
 
     private fun getAllLabours(): JSONArray {
-        val raw = prefs.getString("labours", "[]") ?: "[]"
+        val phoneKey = "labours_${activePhone ?: "default"}"
+        val raw = prefs.getString(phoneKey, "[]") ?: "[]"
         return JSONArray(raw)
     }
 
     private fun saveAllLabours(arr: JSONArray) {
-        prefs.edit().putString("labours", arr.toString()).apply()
+        val phoneKey = "labours_${activePhone ?: "default"}"
+        prefs.edit().putString(phoneKey, arr.toString()).apply()
     }
 
     private fun showAddLabourDialog() {
@@ -118,12 +310,12 @@ class MainActivity : Activity() {
         }
 
         val nameInput = EditText(this).apply {
-            hint = "Labour ka Naam (e.g. Ramesh)"
+            hint = "Labour ka Naam"
         }
         box.addView(nameInput)
 
         val rateInput = EditText(this).apply {
-            hint = "1 Din ki Dihadi ₹ (e.g. 600)"
+            hint = "1 Din ki Dihadi ₹"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
         box.addView(rateInput)
@@ -283,7 +475,6 @@ class MainActivity : Activity() {
         }
         card.addView(infoTv)
 
-        // Row 1: Hajri & Paisa Entry Buttons
         val btnRow1 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
@@ -292,7 +483,7 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 rightMargin = 10
             }
-            setOnClickListener { showAddEntryDialog(index) }
+            setOnClickListener { showAddOrEditEntryDialog(index, null) }
         }
         btnRow1.addView(addHajriBtn)
 
@@ -305,7 +496,6 @@ class MainActivity : Activity() {
         btnRow1.addView(historyBtn)
         card.addView(btnRow1)
 
-        // Row 2: Total Hisab Button
         val hisabBtn = makeButton("TOTAL HISAB KAREIN", "#B45309", Color.WHITE).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -320,7 +510,12 @@ class MainActivity : Activity() {
         return card
     }
 
-    private fun showAddEntryDialog(labourIndex: Int) {
+    private fun showAddOrEditEntryDialog(labourIndex: Int, existingEntryIndex: Int?) {
+        val all = getAllLabours()
+        val labour = all.getJSONObject(labourIndex)
+        val entries = labour.getJSONArray("entries")
+        val existing = if (existingEntryIndex != null) entries.getJSONObject(existingEntryIndex) else null
+
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 28, 48, 12)
@@ -328,7 +523,7 @@ class MainActivity : Activity() {
 
         val cal = Calendar.getInstance()
         val sdf = SimpleDateFormat("dd-MM-yyyy", Locale.ENGLISH)
-        var chosenDate = sdf.format(cal.time)
+        var chosenDate = existing?.optString("date", sdf.format(cal.time)) ?: sdf.format(cal.time)
 
         val dateBtn = Button(this).apply {
             text = "Tarikh: $chosenDate (Badalne ke liye tap karein)"
@@ -366,38 +561,42 @@ class MainActivity : Activity() {
         )
         val hajriValues = doubleArrayOf(0.0, 1.0, 1.5, 2.0, 2.5, 3.0)
 
+        val initialHajri = existing?.optDouble("hajri", 1.0) ?: 1.0
+        val defaultPos = hajriValues.indexOfFirst { kotlin.math.abs(it - initialHajri) < 0.001 }.let { if (it >= 0) it else 1 }
+
         val spinner = Spinner(this).apply {
             adapter = ArrayAdapter(
                 this@MainActivity,
                 android.R.layout.simple_spinner_dropdown_item,
                 hajriOptions
             )
-            setSelection(1) // Default 1 Hajri
+            setSelection(defaultPos)
         }
         box.addView(spinner)
 
+        val initialPaisa = existing?.optDouble("paisa", 0.0) ?: 0.0
         val paisaInput = EditText(this).apply {
-            hint = "Is tarikh ko liya gaya paisa ₹ (Khali chhodein agar 0)"
+            hint = "Is tarikh ko liya gaya paisa ₹"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            if (initialPaisa > 0.0) setText(formatNum(initialPaisa))
         }
         box.addView(paisaInput)
 
         val noteInput = EditText(this).apply {
-            hint = "Note (optional, e.g. Kharchi / Advance)"
+            hint = "Note (optional)"
+            setText(existing?.optString("note", "") ?: "")
         }
         box.addView(noteInput)
 
+        val dialogTitle = if (existingEntryIndex != null) "Entry Badlein (Edit)" else "Tarikh-wise Hajri & Paisa"
+
         AlertDialog.Builder(this)
-            .setTitle("Tarikh-wise Hajri & Paisa")
+            .setTitle(dialogTitle)
             .setView(box)
-            .setPositiveButton("SAVE ENTRY") { _, _ ->
+            .setPositiveButton("SAVE") { _, _ ->
                 val hVal = hajriValues[spinner.selectedItemPosition]
                 val pVal = paisaInput.text.toString().toDoubleOrNull() ?: 0.0
                 val note = noteInput.text.toString().trim()
-
-                val all = getAllLabours()
-                val labour = all.getJSONObject(labourIndex)
-                val entries = labour.getJSONArray("entries")
 
                 val entry = JSONObject().apply {
                     put("date", chosenDate)
@@ -405,10 +604,16 @@ class MainActivity : Activity() {
                     put("paisa", pVal)
                     put("note", note)
                 }
-                entries.put(entry)
+
+                if (existingEntryIndex != null) {
+                    entries.put(existingEntryIndex, entry)
+                } else {
+                    entries.put(entry)
+                }
+
                 saveAllLabours(all)
                 refreshLabourList()
-                Toast.makeText(this, "Entry save ho gayi!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Record save ho gaya!", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("CANCEL", null)
             .show()
@@ -436,12 +641,15 @@ class MainActivity : Activity() {
         }
 
         AlertDialog.Builder(this)
-            .setTitle("$name - Tarikh Record (Tap karke delete karein)")
+            .setTitle("$name - Tarikh Record")
             .setItems(items) { _, which ->
                 AlertDialog.Builder(this)
-                    .setTitle("Yeh entry delete karein?")
+                    .setTitle("Kya karna hai?")
                     .setMessage(items[which])
-                    .setPositiveButton("DELETE") { _, _ ->
+                    .setPositiveButton("EDIT KAREIN") { _, _ ->
+                        showAddOrEditEntryDialog(labourIndex, which)
+                    }
+                    .setNeutralButton("DELETE") { _, _ ->
                         entries.remove(which)
                         saveAllLabours(all)
                         refreshLabourList()
